@@ -1,8 +1,11 @@
 package eu.valmary.ice
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -45,6 +48,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 
 private val Red = Color(0xFFB71C1C)
 
@@ -55,11 +60,27 @@ class MainActivity : ComponentActivity() {
         setContent {
             IceApp(store)
         }
+        requestNotificationPermission()
+        IceNotification.update(this, store.loadProfile(), store.loadContacts())
+    }
+
+    private fun requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED
+        ) {
+            ActivityCompat.requestPermissions(
+                this,
+                arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                100
+            )
+        }
     }
 }
 
 @Composable
 fun IceApp(store: IceStore) {
+    val context = LocalContext.current
     var profile by remember { mutableStateOf(store.loadProfile()) }
     var contacts by remember { mutableStateOf(store.loadContacts()) }
     var editing by remember { mutableStateOf(false) }
@@ -75,6 +96,7 @@ fun IceApp(store: IceStore) {
                     profile = p
                     contacts = c
                     editing = false
+                    IceNotification.update(context, p, c)
                 }
             )
         } else {
